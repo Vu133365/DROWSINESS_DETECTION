@@ -1,5 +1,9 @@
+"""Drowsiness decision logic. To be implemented."""
 import time
-from src.alert import AlertSystem
+try:
+    from src.alert import AlertSystem
+except ImportError:
+    from alert import AlertSystem  # khi chạy: python src/main.py
 
 class DrowsinessDetector:
     def __init__(self, ear_threshold=0.25, drowsy_time_threshold=2.0, sound_file=None):
@@ -9,11 +13,11 @@ class DrowsinessDetector:
         """
         self.ear_threshold = ear_threshold
         self.drowsy_time_threshold = drowsy_time_threshold
-        
+
         self.eye_closed_start_time = None
         self.closed_duration = 0.0
         self.status = "NORMAL"  # Các trạng thái: NORMAL, WARNING, DROWSY
-        
+
         self.alert_system = AlertSystem(sound_file=sound_file)
 
     def update(self, ear_value, frame=None):
@@ -25,11 +29,19 @@ class DrowsinessDetector:
         """
         current_time = time.time()
 
+        # Không thấy mặt/mắt: reset bộ đếm và tắt còi
+        if ear_value is None:
+            self.eye_closed_start_time = None
+            self.closed_duration = 0.0
+            self.status = "NORMAL"
+            self.alert_system.stop_alarm()
+            return self.status, self.closed_duration, frame
+
         # Kiểm tra nếu mắt đang nhắm (EAR nhỏ hơn ngưỡng)
         if ear_value < self.ear_threshold:
             if self.eye_closed_start_time is None:
                 self.eye_closed_start_time = current_time
-            
+
             # Tính thời gian đã nhắm mắt liên tục
             self.closed_duration = current_time - self.eye_closed_start_time
 
@@ -52,4 +64,3 @@ class DrowsinessDetector:
             )
 
         return self.status, self.closed_duration, frame
-
